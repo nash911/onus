@@ -152,6 +152,7 @@ activemq-data/
 
 # Environments
 .env
+.env.prod
 .envrc
 .venv
 env/
@@ -231,6 +232,7 @@ var/
 src/frontend/node_modules/
 src/frontend/dist/
 .DS_Store
+onus-tools/
 
 # Claude Code sandbox stubs: placeholder dotfiles the Bash sandbox mounts into the repo root while an agent
 # session runs (removed afterwards). Anchored to the root so nothing deeper is affected.
@@ -262,3 +264,4 @@ paper/*.fls
 paper/*.fdb_latexmk
 paper/*.out
 paper/*.blg
+paper/onepager.*

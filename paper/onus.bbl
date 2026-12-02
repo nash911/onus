@@ -1,15 +1,43 @@
-\begin{thebibliography}{16}
+\begin{thebibliography}{26}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
   \providecommand{\doi}[1]{doi: #1}\else
   \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
 
+\bibitem[{Agents4Science 2025 organizers}(2025)]{agents4science2025audit}
+{Agents4Science 2025 organizers}.
+\newblock Agents4science 2025 codebase audit results.
+\newblock
+  \url{https://agents4science.stanford.edu/data/code_audits/codebase_audits_results.csv},
+  2025.
+\newblock Accessed 13 November 2026.
+
+\bibitem[{Berget AI}(2026)]{berget2026security}
+{Berget AI}.
+\newblock Trust at {Berget AI}.
+\newblock \url{https://berget.ai/en/security}, 2026.
+\newblock Accessed 2 December 2026.
+
 \bibitem[Bianchi et~al.(2025)Bianchi, Queen, Thakkar, Sun, and
   Zou]{bianchi2025agents4science}
 Federico Bianchi, Owen Queen, Nitya Thakkar, Eric Sun, and James Zou.
 \newblock Exploring the use of {AI} authors and reviewers at {Agents4Science}.
 \newblock \emph{arXiv preprint arXiv:2511.15534}, 2025.
+
+\bibitem[Bik et~al.(2016)Bik, Casadevall, and Fang]{bik2016prevalence}
+Elisabeth~M. Bik, Arturo Casadevall, and Ferric~C. Fang.
+\newblock The prevalence of inappropriate image duplication in biomedical
+  research publications.
+\newblock \emph{mBio}, 7\penalty0 (3), 2016.
+\newblock \doi{10.1128/mBio.00809-16}.
+
+\bibitem[Boutron et~al.(2010)]{boutron2010reporting}
+Isabelle Boutron et~al.
+\newblock Reporting and interpretation of randomized controlled trials with
+  statistically nonsignificant results for primary outcomes.
+\newblock \emph{JAMA}, 303\penalty0 (20):\penalty0 2058, 2010.
+\newblock \doi{10.1001/jama.2010.651}.
 
 \bibitem[Brown and Heathers(2017)]{brown2017grim}
 Nicholas J.~L. Brown and James A.~J. Heathers.
@@ -24,6 +52,26 @@ Richard~A. DeMillo, Richard~J. Lipton, and Frederick~G. Sayward.
 \newblock Hints on test data selection: Help for the practicing programmer.
 \newblock \emph{Computer}, 11\penalty0 (4):\penalty0 34--41, 1978.
 \newblock \doi{10.1109/C-M.1978.218136}.
+
+\bibitem[Gundersen and Kjensmo(2018)]{gundersen2018state}
+Odd~Erik Gundersen and Sigbj{\o}rn Kjensmo.
+\newblock State of the art: Reproducibility in artificial intelligence.
+\newblock In \emph{Proceedings of the AAAI Conference on Artificial
+  Intelligence}, volume~32, 2018.
+\newblock \doi{10.1609/aaai.v32i1.11503}.
+
+\bibitem[Ioannidis(2005)]{ioannidis2005why}
+John P.~A. Ioannidis.
+\newblock Why most published research findings are false.
+\newblock \emph{PLoS Medicine}, 2\penalty0 (8):\penalty0 e124, 2005.
+\newblock \doi{10.1371/journal.pmed.0020124}.
+
+\bibitem[Kapoor and Narayanan(2023)]{kapoor2023leakage}
+Sayash Kapoor and Arvind Narayanan.
+\newblock Leakage and the reproducibility crisis in machine-learning-based
+  science.
+\newblock \emph{Patterns}, 4\penalty0 (9):\penalty0 100804, 2023.
+\newblock \doi{10.1016/j.patter.2023.100804}.
 
 \bibitem[Liang et~al.(2024)Liang, Zhang, Cao, Wang, Ding, Yang,
   et~al.]{liang2024can}
@@ -57,6 +105,12 @@ Mich{\`e}le~B. Nuijten, Chris H.~J. Hartgerink, Marcel A. L.~M. van Assen,
 \newblock \emph{Behavior Research Methods}, 48\penalty0 (4):\penalty0
   1205--1226, 2016.
 \newblock \doi{10.3758/s13428-015-0664-2}.
+
+\bibitem[{Open Science Collaboration}(2015)]{osc2015estimating}
+{Open Science Collaboration}.
+\newblock Estimating the reproducibility of psychological science.
+\newblock \emph{Science}, 349\penalty0 (6251), 2015.
+\newblock \doi{10.1126/science.aac4716}.
 
 \bibitem[Pineau et~al.(2020)Pineau, Vincent-Lamarre, Sinha, Larivi{\`e}re,
   Beygelzimer, d'Alch{\'e} Buc, et~al.]{pineau2021improving}
@@ -94,6 +148,15 @@ Giulio Starace, Oliver Jaffe, Dane Sherburn, James Aung, Jun~Shern Chan, Leon
 \newblock {PaperBench}: Evaluating {AI}'s ability to replicate {AI} research.
 \newblock \emph{arXiv preprint arXiv:2504.01848}, 2025.
 
+\bibitem[Sumner et~al.(2014)Sumner, Vivian-Griffiths, Boivin, Williams,
+  Venetis, Davies, et~al.]{sumner2014association}
+P.~Sumner, S.~Vivian-Griffiths, J.~Boivin, A.~Williams, C.~A. Venetis,
+  A.~Davies, et~al.
+\newblock The association between exaggeration in health related science news
+  and academic press releases: retrospective observational study.
+\newblock \emph{BMJ}, 349:\penalty0 g7015, 2014.
+\newblock \doi{10.1136/bmj.g7015}.
+
 \bibitem[Thorne et~al.(2018)Thorne, Vlachos, Christodoulopoulos, and
   Mittal]{thorne2018fever}
 James Thorne, Andreas Vlachos, Christos Christodoulopoulos, and Arpit Mittal.
@@ -126,5 +189,12 @@ Edwin~B. Wilson.
 \newblock \emph{Journal of the American Statistical Association}, 22\penalty0
   (158):\penalty0 209--212, 1927.
 \newblock \doi{10.1080/01621459.1927.10502953}.
+
+\bibitem[Zheng et~al.(2023)Zheng, Chiang, Sheng, Zhuang, Wu, Zhuang,
+  et~al.]{zheng2023judging}
+Lianmin Zheng, Wei-Lin Chiang, Ying Sheng, Siyuan Zhuang, Zhanghao Wu, Yonghao
+  Zhuang, et~al.
+\newblock Judging {LLM}-as-a-judge with {MT-Bench} and {Chatbot Arena}.
+\newblock \emph{arXiv preprint arXiv:2306.05685}, 2023.
 
 \end{thebibliography}
