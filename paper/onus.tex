@@ -27,7 +27,7 @@
 \titlespacing*{\subsection}{0pt}{0.8ex plus 0.3ex}{0.4ex}
 \setlist{nosep,leftmargin=*}
 \setlength{\parskip}{0pt}
-\setlength{\bibsep}{1pt}
+\setlength{\bibsep}{0pt}
 \renewcommand{\bibfont}{\footnotesize}
 
 \pagestyle{fancy}
@@ -68,7 +68,7 @@ that the paper's implementation facts appear in it and re-runs it in an isolated
 two held-out test splits of 30 papers each, run once. On planted errors, \onus{} recalls 70\% [58--80] of errors on test\_1 and
 75\% [62--84] on test\_2 while flagging 15\% of claims on unmutated papers; a single-prompt baseline with the
 same judge model recalls 76\% and 78\% while flagging 29--32\%. Recall is within the baseline's interval at
-half its flag rate, but on blind labels \onus{}'s flags are less precise (67\% vs.\ 89\%), mostly because of
+half its flag rate, but on blind labels \onus{}'s flags are less precise (67\% vs.\ 89\%); most of its wrong flags (13 of 19) are
 \verdict{untraced} verdicts. A full analysis costs about \$0.11 per paper in model calls.
 \end{abstract}
 
@@ -158,7 +158,7 @@ narrow, checkable roles \citep{zheng2023judging}, and measures the result.
 \end{tikzpicture}
 \caption{The \onus{} pipeline. Solid boxes are the frozen pipeline (v1.0.0); the dashed box is the
 separately versioned code-check stage. Model calls are limited to extraction, evidence selection, a few
-classifications and adjudication; all comparisons and verdict rules are code.}
+bounded judgements (claim scope, code facts) and adjudication; all comparisons and verdict rules are code.}
 \label{fig:pipeline}
 \end{figure*}
 
@@ -355,7 +355,7 @@ attempted on 48 and 3 reproduced values consistent with the paper. Agreement wit
 on the test splits, because the evaluation ran before the code checks, and filling it in would
 have meant a second evaluation pass over the test data.
 
-\textbf{Corpus findings.} Over the 90 papers, a paper's flagged share is unrelated to its reviews (Spearman
+\textbf{Corpus findings.} Over the 90 papers, a paper's flagged share shows no detectable relation to its reviews (Spearman
 $\rho=-0.05$ [$-0.27$, $0.17$] with the mean AI reviewer score, $n=90$; $0.10$ [$-0.18$, $0.36$] with human
 scores, $n=57$) and to acceptance (16.5\% for 45 accepted vs.\ 17.4\% for 45 rejected papers; difference 0.9
 points [$-3.6$, $5.5$], Mann--Whitney $p=0.82$; bootstrap intervals). Checklist ``Yes'' answers are often not
@@ -409,7 +409,7 @@ failed only when drawing the final figure, which needs a \LaTeX{} installation.
   \item \textbf{Code re-runs are CPU-only and time-capped}, and status labels can be coarse: a missing
     system program, such as the \LaTeX{} installation above, is recorded as missing data.
   \item \textbf{Language-model verdicts vary between runs}; batch mode reports stability, live mode runs once.
-  \item \textbf{One corpus.} All results are on Agents4Science 2025, a venue of AI-authored papers.
+  \item \textbf{One corpus.} All evaluation results are on Agents4Science 2025, a venue of AI-authored papers.
 \end{itemize}
 
 % ================================================================ 7 conclusion
@@ -420,14 +420,14 @@ inspected quickly, and that its own error rate can be measured honestly: a froze
 development and test data, held-out splits run once, planted errors with a baseline, and labelled precision.
 On held-out Agents4Science papers it recalls 70--75\% of planted errors, within the interval of a single-prompt
 baseline, while flagging half as many claims (15\% vs.\ 29--32\%); on blind labels its flags are less precise
-than the baseline's (67\% vs.\ 89\%), mostly because of \verdict{untraced} verdicts, which is the first thing to
-improve. The intended use is to direct a reviewer's attention to the claims most worth checking, not to replace
+than the baseline's (67\% vs.\ 89\%); most of its wrong flags (13 of 19) are
+\verdict{untraced} verdicts, which are the first thing to improve. The intended use is to direct a reviewer's attention to the claims most worth checking, not to replace
 the reviewer. Next steps are human inter-rater labels, claims from the whole paper, figure-value extraction,
 GPU-backed re-runs, and venues that publish reviews, to test whether flagged claims predict reviewer concerns.
 
 \paragraph{Availability.} Code, the evaluation protocol and the run log:
 \url{https://github.com/nash911/onus}. Live app: \url{https://www.onuscheck.com}. The app has since been
-updated; every report names the version that produced it, and the results in this paper are from v1.0.0.
+updated; every report names the version that produced it, and the evaluation results here are from the frozen v1.0.0.
 
 {\small
 \bibliographystyle{plainnat}
