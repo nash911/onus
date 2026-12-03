@@ -5,12 +5,19 @@ Only the PDF is ever fetched for analysis: never OpenReview reviews or decisions
 note's `title` field only; every other field is discarded unread). The title is only shown in the app; it is
 never a pipeline input. Tests mock HTTP with `httpx.MockTransport`; nothing in the test suite touches the
 network.
+
+OpenReview (since late 2026) answers anonymous PDF and API requests with a Cloudflare Turnstile human check
+(403 `ChallengeRequiredError`). Onus does not try to pass that check. If `OPENREVIEW_USERNAME` and
+`OPENREVIEW_PASSWORD` are set, it signs in to the OpenReview API (its documented `/login`) and downloads with the
+bearer token; otherwise a challenged download fails with a message asking the user to upload the PDF.
 """
 
 from __future__ import annotations
 
 import hashlib
+import os
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +27,13 @@ ARXIV_PDF = "https://arxiv.org/pdf/{id}"
 OPENREVIEW_PDF = "https://openreview.net/pdf?id={id}"
 ARXIV_META = "https://export.arxiv.org/api/query?id_list={id}"
 OPENREVIEW_META = "https://api2.openreview.net/notes?id={id}"
+OPENREVIEW_API_PDF = "https://api2.openreview.net/pdf?id={id}"
+OPENREVIEW_LOGIN = "https://api2.openreview.net/login"
+OPENREVIEW_CHALLENGE = ("OpenReview now asks for a human check before automated downloads; please download the PDF "
+                        "from OpenReview and upload it here")
+_TOKEN_TTL_S = 6 * 3600
+_token_cache: dict[str, tuple[str, float]] = {}
+_FROM_SETTINGS = object()
 
 _ARXIV_ID = re.compile(r"^(?:\d{4}\.\d{4,5}|[a-z\-]+(?:\.[A-Z]{2})?/\d{7})(?:v\d+)?$", re.IGNORECASE)
 _OPENREVIEW_ID = re.compile(r"^[A-Za-z0-9_\-]{6,20}$")
@@ -72,15 +86,63 @@ def parse_ref(s: str) -> PaperRef:
     raise ValueError(f"unrecognised paper reference: {s!r}")
 
 
+def _openreview_credentials() -> tuple[str, str] | None:
+    """OPENREVIEW_USERNAME / OPENREVIEW_PASSWORD from the environment (a Railway secret in production). Read here,
+    not in config.Settings, because config.py is part of the frozen pipeline fingerprint and this file is not."""
+    user, password = os.environ.get("OPENREVIEW_USERNAME", ""), os.environ.get("OPENREVIEW_PASSWORD", "")
+    return (user, password) if user and password else None
+
+
+def openreview_token(client: httpx.Client, credentials: tuple[str, str] | None) -> str | None:
+    """A bearer token from the OpenReview API's /login, cached for a few hours; None without credentials.
+    Error messages never include the credentials."""
+    if not credentials:
+        return None
+    cached = _token_cache.get(credentials[0])
+    if cached and time.time() - cached[1] < _TOKEN_TTL_S:
+        return cached[0]
+    try:
+        r = client.post(OPENREVIEW_LOGIN, json={"id": credentials[0], "password": credentials[1]})
+    except httpx.HTTPError as e:
+        raise FetchError(f"OpenReview sign-in failed ({type(e).__name__})") from e
+    token = None
+    if r.status_code == 200:
+        try:
+            token = (r.json() or {}).get("token")
+        except ValueError:
+            token = None
+    if not isinstance(token, str) or not token:
+        raise FetchError(f"OpenReview sign-in failed (HTTP {r.status_code})")
+    _token_cache[credentials[0]] = (token, time.time())
+    return token
+
+
+def _is_challenge(r: httpx.Response) -> bool:
+    try:
+        body = r.read()[:20000].decode("utf-8", "replace")
+    except httpx.HTTPError:
+        return False
+    return "ChallengeRequired" in body or "/challenge" in body or "turnstile" in body.lower()
+
+
 def fetch_pdf(ref: PaperRef, *, max_mb: float = 20, client: httpx.Client | None = None,
-              timeout: float = 60.0) -> bytes:
-    """Download the PDF for `ref`. Validates the %PDF magic and the size cap."""
+              timeout: float = 60.0, credentials: object = _FROM_SETTINGS) -> bytes:
+    """Download the PDF for `ref`. Validates the %PDF magic and the size cap. OpenReview: signs in first when
+    credentials are configured (see the module docstring)."""
     own = client is None
     client = client or httpx.Client(timeout=timeout, follow_redirects=True,
                                     headers={"User-Agent": "onus-pdf-fetch/0.1"})
     limit = int(max_mb * 1024 * 1024)
+    url, headers = ref.pdf_url, {}
     try:
-        with client.stream("GET", ref.pdf_url) as r:
+        if ref.source == "openreview":
+            creds = _openreview_credentials() if credentials is _FROM_SETTINGS else credentials
+            token = openreview_token(client, creds)  # type: ignore[arg-type]
+            if token:
+                url, headers = OPENREVIEW_API_PDF.format(id=ref.external_id), {"Authorization": f"Bearer {token}"}
+        with client.stream("GET", url, headers=headers) as r:
+            if r.status_code == 403 and ref.source == "openreview" and _is_challenge(r):
+                raise FetchError(f"{ref.paper_id}: {OPENREVIEW_CHALLENGE}")
             if r.status_code != 200:
                 raise FetchError(f"{ref.paper_id}: HTTP {r.status_code}")
             declared = int(r.headers.get("content-length") or 0)
@@ -109,7 +171,8 @@ def _clean_title(t: object) -> str | None:
     return t[:500] if t else None
 
 
-def fetch_title(ref: PaperRef, *, client: httpx.Client | None = None, timeout: float = 15.0) -> str | None:
+def fetch_title(ref: PaperRef, *, client: httpx.Client | None = None, timeout: float = 15.0,
+                credentials: object = _FROM_SETTINGS) -> str | None:
     """The paper's title from the source's metadata, or None (any error: the caller falls back to the parsed
     title). arXiv: the Atom feed's entry title. OpenReview: `content.title` of the submission note."""
     own = client is None
@@ -128,7 +191,13 @@ def fetch_title(ref: PaperRef, *, client: httpx.Client | None = None, timeout: f
             t = _clean_title(title.text if title is not None else None)
             return None if t in (None, "Error") else t
         if ref.source == "openreview":
-            r = client.get(OPENREVIEW_META.format(id=ref.external_id))
+            creds = _openreview_credentials() if credentials is _FROM_SETTINGS else credentials
+            try:
+                token = openreview_token(client, creds)  # type: ignore[arg-type]
+            except FetchError:
+                return None
+            headers = {"Authorization": f"Bearer {token}"} if token else {}
+            r = client.get(OPENREVIEW_META.format(id=ref.external_id), headers=headers)
             if r.status_code != 200 or len(r.content) > 2_000_000:
                 return None
             notes = (r.json() or {}).get("notes") or []

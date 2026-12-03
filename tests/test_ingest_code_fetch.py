@@ -145,7 +145,7 @@ def test_fetch_pdf_ok_and_requests_only_the_pdf() -> None:
         seen.append(str(request.url))
         return httpx.Response(200, content=b"%PDF-1.7 fake")
 
-    data = F.fetch_pdf(F.parse_ref("openreview:AbCdEf1234"), client=_client(handler))
+    data = F.fetch_pdf(F.parse_ref("openreview:AbCdEf1234"), client=_client(handler), credentials=None)
     assert data.startswith(b"%PDF")
     assert seen == ["https://openreview.net/pdf?id=AbCdEf1234"]
 
@@ -158,6 +158,76 @@ def test_fetch_pdf_rejects_non_pdf_large_and_errors() -> None:
         F.fetch_pdf(ref, max_mb=0.001, client=_client(lambda r: httpx.Response(200, content=b"%PDF" + b"x" * 5000)))
     with pytest.raises(F.FetchError, match="404"):
         F.fetch_pdf(ref, client=_client(lambda r: httpx.Response(404)))
+
+
+_CHALLENGE_JSON = (b'{"name":"ChallengeRequiredError","message":"Challenge verification required","status":403,'
+                   b'"details":{"challengeUrl":"https://openreview.net/challenge?redirect=%2Fpdf"}}')
+
+
+def test_fetch_pdf_openreview_challenge_asks_for_upload() -> None:
+    ref = F.parse_ref("openreview:AbCdEf1234")
+    with pytest.raises(F.FetchError, match="upload it here"):
+        F.fetch_pdf(ref, client=_client(lambda r: httpx.Response(403, content=_CHALLENGE_JSON)), credentials=None)
+    # a 403 that is not a challenge (a restricted PDF) keeps the plain status
+    with pytest.raises(F.FetchError, match="HTTP 403"):
+        F.fetch_pdf(ref, client=_client(lambda r: httpx.Response(403, content=b'{"name":"ForbiddenError"}')),
+                    credentials=None)
+
+
+def test_fetch_pdf_openreview_signs_in_and_uses_the_api_with_a_bearer_token() -> None:
+    F._token_cache.clear()
+    seen: list[tuple[str, str, str | None]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, str(request.url), request.headers.get("authorization")))
+        if request.url.path == "/login":
+            return httpx.Response(200, json={"token": "tok-123"})
+        return httpx.Response(200, content=b"%PDF-1.7 fake")
+
+    creds = ("onus@example.org", "pw")
+    ref = F.parse_ref("openreview:AbCdEf1234")
+    assert F.fetch_pdf(ref, client=_client(handler), credentials=creds).startswith(b"%PDF")
+    assert F.fetch_pdf(ref, client=_client(handler), credentials=creds).startswith(b"%PDF")   # token is cached
+    assert seen == [("POST", "https://api2.openreview.net/login", None),
+                    ("GET", "https://api2.openreview.net/pdf?id=AbCdEf1234", "Bearer tok-123"),
+                    ("GET", "https://api2.openreview.net/pdf?id=AbCdEf1234", "Bearer tok-123")]
+    F._token_cache.clear()
+
+
+def test_openreview_sign_in_failure_never_shows_the_password() -> None:
+    F._token_cache.clear()
+    with pytest.raises(F.FetchError) as e:
+        F.fetch_pdf(F.parse_ref("openreview:AbCdEf1234"),
+                    client=_client(lambda r: httpx.Response(400, json={"message": "Invalid username or password"})),
+                    credentials=("onus@example.org", "s3cret-pw"))
+    assert "sign-in failed" in str(e.value) and "s3cret-pw" not in str(e.value)
+
+
+def test_arxiv_never_signs_in_to_openreview() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        return httpx.Response(200, content=b"%PDF-1.7 fake")
+
+    F.fetch_pdf(F.parse_ref("arxiv:2401.01234"), client=_client(handler), credentials=("u", "p"))
+    assert seen == ["https://arxiv.org/pdf/2401.01234"]
+
+
+def test_fetch_title_openreview_with_token_and_without() -> None:
+    F._token_cache.clear()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/login":
+            return httpx.Response(200, json={"token": "tok-9"})
+        assert request.headers.get("authorization") == "Bearer tok-9"
+        return httpx.Response(200, json={"notes": [{"content": {"title": {"value": "A  Title"}}}]})
+
+    ref = F.parse_ref("openreview:AbCdEf1234")
+    assert F.fetch_title(ref, client=_client(handler), credentials=("u", "p")) == "A Title"
+    assert F.fetch_title(ref, client=_client(lambda r: httpx.Response(403, content=_CHALLENGE_JSON)),
+                         credentials=None) is None
+    F._token_cache.clear()
 
 
 def test_store_upload(tmp_path: Path) -> None:
