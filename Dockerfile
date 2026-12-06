@@ -14,6 +14,10 @@ WORKDIR /build/src/frontend
 COPY src/frontend/package.json src/frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY src/frontend/ ./
+# Google Analytics (src/lib/ga.ts) is built in only when the GA4 Measurement ID is passed in. On Railway, a service
+# variable VITE_GA_ID is passed to this build argument automatically; unset or empty means no GA at all.
+ARG VITE_GA_ID=""
+ENV VITE_GA_ID=${VITE_GA_ID}
 # src/types/result.ts is generated from schema/result.schema.json and committed; `npm run gen:types` is not rerun here.
 RUN npm run build
 

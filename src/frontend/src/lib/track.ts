@@ -231,8 +231,23 @@ export function installTracking(): void {
   }
 }
 
+/** Extra destinations for tracked events (Google Analytics, ga.ts); each call is isolated so none can break the page. */
+const listeners: ((type: EventType, props?: Props) => void)[] = [];
+
+export function addTrackListener(f: (type: EventType, props?: Props) => void): void {
+  if (!listeners.includes(f)) listeners.push(f);
+}
+
 export function track(type: EventType, props?: Props): void {
   current.track(type, props);
+  if (!current.enabled) return; // Do Not Track / Global Privacy Control: nothing goes anywhere
+  for (const f of listeners) {
+    try {
+      f(type, props);
+    } catch {
+      /* never throw from tracking */
+    }
+  }
 }
 
 export function setTrackedAnalysis(id: string | undefined): void {

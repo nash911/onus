@@ -2,9 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, Outlet, useLocation, useMatch } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { api } from "../api/client";
-import { installTracking, referrerHost, screenBucket, track } from "../lib/track";
+import { gaAvailable, gaTrack, installGA } from "../lib/ga";
+import { addTrackListener, installTracking, referrerHost, screenBucket, track } from "../lib/track";
 import { isOlderVersion } from "../lib/versions";
 import { AUTHOR_URL, CONTRIBUTE_URL, REPO_URL, StarIcon } from "./Links";
+import { ConsentBanner, CookieSettingsLink } from "./ConsentBanner";
 import { Logo } from "./Logo";
 
 export function useMeta() {
@@ -58,6 +60,8 @@ export function Layout() {
   const firstView = useRef(true);
   useEffect(() => {
     installTracking();
+    installGA();
+    addTrackListener(gaTrack);
     const route = /^\/analyses\/[^/]+/.test(loc.pathname) ? "/analyses/:id" : loc.pathname;
     track("page_view", {
       route,
@@ -143,6 +147,7 @@ export function Layout() {
             <a href={CONTRIBUTE_URL} onClick={() => track("outbound_click", { target: "contribute_footer" })} className="text-slate-700 hover:text-slate-900 hover:underline">
               Contribute
             </a>
+            <CookieSettingsLink available={gaAvailable()} />
             <span aria-hidden="true">·</span>
             <span>
               Built by{" "}
@@ -153,6 +158,7 @@ export function Layout() {
           </div>
         </div>
       </footer>
+      <ConsentBanner />
     </div>
   );
 }

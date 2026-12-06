@@ -139,6 +139,13 @@ session id is random per browser tab, and visitors are identified only by a trun
 Requests with `DNT: 1` or `Sec-GPC: 1` are not recorded, and rows are deleted after 90 days
 (`ANALYTICS_RETENTION_DAYS`). Set `ONUS_ANALYTICS=0` to turn it off. Uploaded PDFs are stored to serve the report.
 
+The deployed site can also use Google Analytics 4, built in only when the `VITE_GA_ID` build variable holds a GA4
+Measurement ID ([`src/frontend/src/lib/ga.ts`](src/frontend/src/lib/ga.ts)). It runs in Google Consent Mode: no
+analytics cookies are set until a visitor presses Accept on the consent banner, advertising features are always
+off, and the choice can be changed under "Cookie settings" in the footer. Browsers that send Do Not Track or Global
+Privacy Control never load it. Only event names and coarse properties (such as a verdict or an export format) go to
+Google, never claim or paper ids or free text.
+
 ## Repository layout
 
 | Path | What |
